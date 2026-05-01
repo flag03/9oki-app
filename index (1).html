@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>9-OKI（九起き）配送ルート最適化</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background-color: #000000;
+            color: #ffffff;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', sans-serif;
+            padding: 16px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background-color: #1a1a1a;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 32px;
+            border-bottom: 2px solid #10b981;
+            padding-bottom: 16px;
+        }
+        
+        .header h1 {
+            font-size: 24px;
+            font-weight: bold;
+            color: #10b981;
+            margin-bottom: 8px;
+        }
+        
+        .header p {
+            font-size: 12px;
+            color: #999;
+        }
+        
+        .status-box {
+            background-color: #0f172a;
+            border-left: 4px solid #10b981;
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 24px;
+            text-align: center;
+        }
+        
+        .status-text {
+            font-size: 14px;
+            color: #10b981;
+            font-weight: bold;
+        }
+        
+        .form-section {
+            margin-bottom: 24px;
+        }
+        
+        .form-title {
+            font-size: 14px;
+            font-weight: bold;
+            color: #10b981;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .input-group {
+            margin-bottom: 12px;
+        }
+        
+        .input-label {
+            display: block;
+            font-size: 12px;
+            color: #999;
+            margin-bottom: 6px;
+            font-weight: 600;
+        }
+        
+        .input-field {
+            width: 100%;
+            padding: 14px;
+            background-color: #0f172a;
+            border: 2px solid #333;
+            border-radius: 8px;
+            color: #ffffff;
+            font-size: 14px;
+            min-height: 44px;
+            font-family: monospace;
+            word-break: break-all;
+            resize: none;
+        }
+        
+        .input-field:focus {
+            outline: none;
+            border-color: #10b981;
+            background-color: #0a0e1f;
+        }
+        
+        .input-field::placeholder {
+            color: #555;
+        }
+        
+        .input-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+        
+        .btn-clear {
+            flex: 1;
+            padding: 10px;
+            background-color: #374151;
+            border: none;
+            border-radius: 6px;
+            color: #ffffff;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            min-height: 40px;
+            transition: background-color 0.2s;
+        }
+        
+        .btn-clear:hover {
+            background-color: #4b5563;
+        }
+        
+        .btn-clear:active {
+            background-color: #2d3748;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+        
+        .btn {
+            flex: 1;
+            padding: 16px;
+            font-size: 14px;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            min-height: 48px;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .btn-add {
+            background-color: #10b981;
+            color: #000000;
+        }
+        
+        .btn-add:hover:not(:disabled) {
+            background-color: #059669;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(16, 185, 129, 0.3);
+        }
+        
+        .btn-add:active:not(:disabled) {
+            transform: translateY(0);
+        }
+        
+        .btn-add:disabled {
+            background-color: #4b5563;
+            color: #999;
+            cursor: not-allowed;
+        }
+        
+        .btn-start {
+            background-color: #10b981;
+            color: #000000;
+            width: 100%;
+        }
+        
+        .btn-start:hover:not(:disabled) {
+            background-color: #059669;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(16, 185, 129, 0.4);
+        }
+        
+        .btn-start:active:not(:disabled) {
+            transform: translateY(0);
+        }
+        
+        .btn-start:disabled {
+            background-color: #4b5563;
+            color: #999;
+            cursor: not-allowed;
+        }
+        
+        .result-section {
+            background-color: #0f172a;
+            border: 2px solid #10b981;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 24px;
+            display: none;
+        }
+        
+        .result-section.show {
+            display: block;
+        }
+        
+        .result-label {
+            font-size: 12px;
+            color: #10b981;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+        
+        .result-value {
+            background-color: #000000;
+            padding: 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            color: #10b981;
+            word-break: break-all;
+            font-family: monospace;
+            line-height: 1.6;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .result-value a {
+            color: #10b981;
+            text-decoration: underline;
+        }
+        
+        .result-value a:hover {
+            color: #059669;
+        }
+        
+        .info-box {
+            background-color: #1e3a1f;
+            border-left: 4px solid #10b981;
+            padding: 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            color: #a8d5a8;
+            margin-top: 16px;
+            line-height: 1.6;
+        }
+        
+        .input-count {
+            font-size: 12px;
+            color: #666;
+            text-align: right;
+            margin-top: 4px;
+        }
+        
+        .spinner {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border: 2px solid #10b981;
+            border-top-color: transparent;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .error-message {
+            background-color: #3d2323;
+            border-left: 4px solid #ef4444;
+            padding: 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            color: #ff6b6b;
+            margin-top: 12px;
+            display: none;
+        }
+        
+        .error-message.show {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚴 9-OKI</h1>
+            <p>配送ルート最適化計器</p>
+        </div>
+        
+        <div class="status-box">
+            <div class="status-text" id="statusText">待機中</div>
+        </div>
+        
+        <div class="form-section">
+            <div class="form-title">配送先入力</div>
+            <div id="inputContainer">
+                <!-- 入力枠が動的に生成される -->
+            </div>
+            <div class="button-group">
+                <button class="btn btn-add" id="addBtn" onclick="addInput()">+ 追加</button>
+                <button class="btn btn-add" id="analyzeBtn" onclick="analyzeUrls()" style="flex: 2;">解析開始</button>
+            </div>
+            <div class="input-count">
+                最大5件まで追加可能
+            </div>
+        </div>
+        
+        <div class="result-section" id="resultSection">
+            <div class="result-label">配送順序</div>
+            <div class="result-value" id="routeOrder">-</div>
+            
+            <div class="result-label" style="margin-top: 16px;">Googleマップリンク</div>
+            <div class="result-value" id="mapLink">-</div>
+            
+            <button class="btn btn-start" id="startBtn" onclick="openGoogleMaps()" style="margin-top: 16px; display: none;">
+                🗺️ Googleマップを起動
+            </button>
+            
+            <div class="info-box">
+                📍 このリンクをタップすると、Googleマップが自動で最短ルートを表示します。
+                リアルタイムの交通情報を参考に、ナビゲーションをご利用ください。
+            </div>
+        </div>
+        
+        <div class="error-message" id="errorMessage"></div>
+    </div>
+    
+    <script>
+        // スプレッドシートのID（要設定）
+        const SHEET_ID = '1_VESz69YpAcGpWdrS95v0w1j3P40oBCgewN0mEfjg50';
+        const GAS_URL = `https://script.google.com/macros/d/AKfycbzXXXXXXXXXXXXXX/usercopy`; // ← 後で設定
+        
+        const MAX_INPUTS = 5;
+        const DEFAULT_INPUTS = 3;
+        
+        let currentInputCount = DEFAULT_INPUTS;
+        
+        function initializeInputs() {
+            const container = document.getElementById('inputContainer');
+            container.innerHTML = '';
+            for (let i = 1; i <= DEFAULT_INPUTS; i++) {
+                addInputField(i);
+            }
+        }
+        
+        function addInputField(index) {
+            const container = document.getElementById('inputContainer');
+            const div = document.createElement('div');
+            div.className = 'input-group';
+            div.id = `input-group-${index}`;
+            
+            div.innerHTML = `
+                <label class="input-label">配送先${index} (URL)</label>
+                <textarea 
+                    class="input-field" 
+                    id="input-${index}"
+                    placeholder="https://maps.app.goo.gl/..."
+                    rows="2"
+                ></textarea>
+                <div class="input-actions">
+                    <button class="btn-clear" onclick="clearInput(${index})">クリア</button>
+                </div>
+            `;
+            container.appendChild(div);
+        }
+        
+        function addInput() {
+            if (currentInputCount < MAX_INPUTS) {
+                currentInputCount++;
+                addInputField(currentInputCount);
+            }
+            updateAddButton();
+        }
+        
+        function clearInput(index) {
+            document.getElementById(`input-${index}`).value = '';
+        }
+        
+        function updateAddButton() {
+            const btn = document.getElementById('addBtn');
+            btn.disabled = currentInputCount >= MAX_INPUTS;
+        }
+        
+        function getInputUrls() {
+            const urls = [];
+            for (let i = 1; i <= currentInputCount; i++) {
+                const val = document.getElementById(`input-${i}`).value.trim();
+                if (val) urls.push(val);
+            }
+            return urls;
+        }
+        
+        function showStatus(message) {
+            document.getElementById('statusText').textContent = message;
+        }
+        
+        function showError(message) {
+            const errorBox = document.getElementById('errorMessage');
+            errorBox.textContent = message;
+            errorBox.classList.add('show');
+            setTimeout(() => errorBox.classList.remove('show'), 5000);
+        }
+        
+        async function analyzeUrls() {
+            const urls = getInputUrls();
+            
+            if (urls.length === 0) {
+                showError('配送先URLを1件以上入力してください');
+                return;
+            }
+            
+            showStatus('解析中...ヘルメットを被ってお待ちください');
+            document.getElementById('resultSection').classList.remove('show');
+            document.getElementById('analyzeBtn').disabled = true;
+            
+            try {
+                // スプレッドシートの B2:B6 に URL を書き込み
+                const range = 'シート1!B2:B6';
+                const values = Array(5).fill(['']);
+                urls.forEach((url, i) => {
+                    values[i] = [url];
+                });
+                
+                // Google Sheets API でデータを更新
+                // または、スプレッドシートに直接アクセスしている場合は GAS を呼び出す
+                
+                // 簡易版：ローカルシミュレーション（本番はGAS経由）
+                await simulateAnalysis(urls);
+                
+            } catch (error) {
+                showError('解析に失敗しました: ' + error.message);
+                showStatus('待機中');
+            } finally {
+                document.getElementById('analyzeBtn').disabled = false;
+            }
+        }
+        
+        async function simulateAnalysis(urls) {
+            // 実装注：本番環境では GAS Webhook を呼び出してください
+            // ここは UI デモンストレーション用
+            
+            setTimeout(() => {
+                if (urls.length > 0) {
+                    // ダミー出力
+                    const order = ['拠点', ...urls.map((_, i) => `配送先${i + 1}`)].join(' → ');
+                    const mapUrl = 'https://www.google.com/maps/dir/?api=1&origin=35.4437,139.4407&destination=35.4437,139.4407&travelmode=driving';
+                    
+                    showResults(order, mapUrl);
+                    showStatus('完了');
+                } else {
+                    showError('URLの解析に失敗しました');
+                    showStatus('待機中');
+                }
+            }, 2000);
+        }
+        
+        function showResults(order, mapLink) {
+            document.getElementById('routeOrder').textContent = order;
+            document.getElementById('mapLink').innerHTML = `<a href="${mapLink}" target="_blank">${mapLink}</a>`;
+            document.getElementById('startBtn').style.display = 'block';
+            document.getElementById('resultSection').classList.add('show');
+        }
+        
+        function openGoogleMaps() {
+            const link = document.getElementById('mapLink').querySelector('a')?.href;
+            if (link) {
+                window.open(link, '_blank');
+            }
+        }
+        
+        // 初期化
+        window.addEventListener('DOMContentLoaded', () => {
+            initializeInputs();
+            updateAddButton();
+        });
+    </script>
+</body>
+</html>
